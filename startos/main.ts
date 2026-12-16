@@ -141,12 +141,13 @@ export const main = sdk.setupMain(async ({ effects }) => {
         // agent's repos and caches to repair nothing while both daemons wait
         // on it, and aborts into a retry if a file vanishes mid-traversal.
         exec: {
+          // `-h`: root must not follow agent-planted symlinks out of the volume.
           command: [
             'sh',
             '-c',
             `chown 1000:1000 '${dataDir}'; ` +
               `for f in '${dataDir}'/* '${dataDir}'/.[!.]*; do ` +
-              `[ -f "$f" ] && chown 1000:1000 "$f"; done; ` +
+              `[ -f "$f" ] && chown -h 1000:1000 "$f"; done; ` +
               `chown -R 1000:1000 '${dataDir}/.startos'`,
           ],
         },

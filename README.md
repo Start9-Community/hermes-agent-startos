@@ -71,9 +71,9 @@ One private volume holds the agent’s state. StartOS users can also grant acces
 
 ### Shared workspaces
 
-Each StartOS grant mounts at `/mnt/shared/<volume name>` in `hermes-sub`, visible to both the dashboard and the gateway. No server login or extra configuration is required. The service requests no grants. Reconciliation reads the current grant IDs and access modes and remounts them when the catalog changes. A rename changes the path. The package stores no list of past grants.
+Each StartOS grant mounts at `/mnt/shared/<volume name>` in `hermes-sub`, visible to both the dashboard and the gateway. No server login or extra configuration is required. The service requests no grants. `main` reads the grants with `.const()`, so adding, revoking or renaming a grant, changing its access mode, or a granted volume going offline or coming back restarts the whole service, which can interrupt work. A rename changes the path. The package stores no list of past grants.
 
-Mounts stay outside `/opt/data`. The image sets `HERMES_WRITE_SAFE_ROOT=/opt/data:/mnt/shared` so built-in file tools can write to granted workspaces. StartOS enforces read-only mounts. The parent directory belongs to root so the agent cannot create a local replacement when a folder goes away. An unavailable optional source leaves an inaccessible placeholder and a health warning. Authorization errors and invalid paths still fail startup. The startup ownership repair only targets private state. Grant changes restart the runtime and can interrupt work. Revocation does not erase previously read data, session history or copies.
+Mounts stay outside `/opt/data`. The image sets `HERMES_WRITE_SAFE_ROOT=/opt/data:/mnt/shared` so built-in file tools can write to granted workspaces. StartOS enforces read-only mounts. The parent directory belongs to root so the agent cannot create a local replacement when a folder goes away. An unavailable optional source leaves an inaccessible placeholder and a health warning. Authorization errors and invalid paths still fail startup. The startup ownership repair only targets private state: it does not follow symlinks. Revocation does not erase previously read data, session history or copies.
 
 ## File Models
 

@@ -279,7 +279,7 @@ export default {
     88: 'llama.cpp nie jest jeszcze osiągalny w sieci wewnętrznej. Zainstaluj i uruchom llama.cpp, a następnie ponownie uruchom „Konfiguruj dostawcę”.',
     89: 'Nieznany wybór dostawcy',
     90: 'Wybrano llama.cpp, ale nie udało się odczytać jego klucza API z llama-cpp:public/credentials.json. Upewnij się, że llama.cpp jest zainstalowany, uruchomiony i w wersji publikującej swój klucz API (>=11960:1).',
-    91: 'Woluminy udostępnione',
+    91: 'Woluminy współdzielone',
     92: 'Niedostępne foldery: ${names}',
     93: 'Udostępnione foldery są dostępne w /mnt/shared',
   },

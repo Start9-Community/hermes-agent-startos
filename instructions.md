@@ -39,13 +39,13 @@ The dashboard is your main surface: chat with the agent, edit configuration, bro
 
 ### Work with a shared folder
 
-1. In StartOS, open **Shared Volumes** and grant Hermes Agent access to a folder. Start with **Read only**. Choose **Read/write** only if you want Hermes to change or delete files there.
+1. In StartOS, open **Shared Volumes** and grant Hermes Agent access to a folder. Start with **Read**. Choose **Read/write** only if you want Hermes to change or delete files there.
 2. In chat, give Hermes the folder path. For a volume named `Receipts`, try “List the PDFs in `/mnt/shared/Receipts`.” You do not need to run **Login to StartOS**.
-3. To remove access, revoke the grant in StartOS. A change to a grant or folder name can interrupt a running task. If you rename the volume, update paths in saved tasks.
+3. To remove access, set the folder's access to **No Access** in StartOS. Changing a grant or a folder name restarts Hermes, which can interrupt a running task. If you rename the volume, update paths in saved tasks.
 
 Every chat and messaging channel using this agent can potentially access the files. A cloud model may receive file contents. Share only what you need. Revoking access cannot recall information already copied into a conversation.
 
-If a drive goes offline, check **Shared Volumes** in service health. Other folders and chat keep working. Back up shared folders separately and grant access again when restoring a shared volume.
+A drive going offline or reconnecting also restarts Hermes. While it is offline, **Shared Volumes** in service health names the missing folder, and other folders and chat keep working. Back up shared folders separately and grant access again when restoring a shared volume.
 
 ### Messaging channels
 
