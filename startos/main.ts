@@ -147,8 +147,8 @@ export const main = sdk.setupMain(async ({ effects }) => {
             '-c',
             `chown 1000:1000 '${dataDir}'; ` +
               `for f in '${dataDir}'/* '${dataDir}'/.[!.]*; do ` +
-              `[ -f "$f" ] && chown -h 1000:1000 "$f"; done; ` +
-              `chown -R 1000:1000 '${dataDir}/.startos'`,
+              `[ ! -L "$f" ] && [ -f "$f" ] && chown -h 1000:1000 "$f"; done; ` +
+              `chown -hR -P 1000:1000 '${dataDir}/.startos'`,
           ],
         },
         requires: [],

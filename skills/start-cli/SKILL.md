@@ -21,12 +21,11 @@ All commands use **positional arguments** for primary identifiers (package IDs, 
 - **`start-cli server check-update`** — DOES NOT EXIST. Use `start-cli server update <REGISTRY_URL>`.
 - **`start-cli package list-updates`** — DOES NOT EXIST. Use `start-cli server update <REGISTRY_URL>` for OS updates, or `start-cli -r <URL> registry package get <ID>` to check a specific package's latest version.
 - **`start-cli package health <ID>`** — DOES NOT EXIST. Use `start-cli package list` to see package statuses.
-- **`start-cli db dump /public/...`** — WRONG. `db dump` takes no path arguments. Dump to a file first, then filter: `start-cli db dump > /tmp/db_dump.json && jq '...' /tmp/db_dump.json`.
-- **`start-cli db dump | jq '...'`** — WRONG. Output is too large (~1-2MB) to pipe directly. Always dump to a file first, then run `jq` on the file.
+- **`start-cli db dump /public/...`** — The optional path identifies a database file. Use `--include` to select a JSON pointer instead.
 - **`start-cli net tor *`** — DOES NOT EXIST. Tor was removed from StartOS and is now a separate package (`tor-startos`).
 - **`start-cli init status`** — DOES NOT EXIST on CLI. (`start-cli setup status` and `start-cli setup disk list`, however, **do** exist — they report the setup wizard's state during initial bring-up.)
 - **`start-cli auth session list`** / **`start-cli auth session kill`** — DOES NOT EXIST. Use `start-cli auth key list` / `start-cli auth key remove <KEY>...` for device keys and `start-cli auth token list` / `start-cli auth token remove <ID>...` for bearer tokens.
-- **`start-cli disk list`** — DOES NOT EXIST. Attached drives are in the database: `start-cli db dump > /tmp/db_dump.json && jq '.value.disks' /tmp/db_dump.json`.
+- **`start-cli disk list`** — DOES NOT EXIST. Attached drives are in the database: `start-cli db dump --include /disks --format json | jq '.value.disks'`.
 - **`start-cli server experimental governor`** — DOES NOT EXIST. Use `start-cli server governor [GOVERNOR]`.
 
 If a command fails, **do not retry with a guessed variation**. Instead, consult this documentation or run `start-cli <subcommand> --help`.
@@ -137,9 +136,7 @@ Interact with the StartOS **local** database. The database contains the state of
 | ----------------------- | ------------------------------------------ |
 | `-p, --include-private` | Include private/sensitive data in the dump |
 
-**WARNING: `db dump` does NOT accept path arguments.** Do not pass paths like `/public/serverInfo` or `/public/packageData` — any positional argument is interpreted as a filesystem path to a database file, NOT a query filter, and will fail with "No such file or directory".
-
-**WARNING: `db dump` produces very large output (~1-2MB).** Do NOT pipe it directly through `jq` — the large intermediate output will cause tool execution failures. Always dump to a file first, then filter with `jq` as a separate command.
+Use `--include /disks` or another JSON pointer to request only what you need. Filter the result in the same command. Avoid writing server data to temporary files. Keep private fields out of reports and chat.
 
 ### Important Structure of the Dump
 
@@ -156,22 +153,12 @@ The JSON output from `db dump` has the structure `{ "id": <number>, "value": { .
 ### Examples
 
 ```bash
-# CORRECT — dump to file first, then filter with jq:
-start-cli db dump > /tmp/db_dump.json
-jq '.value.serverInfo' /tmp/db_dump.json
-jq '.value.packageData' /tmp/db_dump.json
-jq '.value.packageData.bitcoin' /tmp/db_dump.json
-jq '.value.ui.registries' /tmp/db_dump.json
+# Select only the public fields needed:
+start-cli db dump --include /serverInfo --format json | jq '.value.serverInfo'
+start-cli db dump --include /packageData --format json | jq '.value.packageData'
+start-cli db dump --include /packageData/bitcoin --format json | jq '.value.packageData.bitcoin'
+start-cli db dump --include /ui/registries --format json | jq '.value.ui.registries'
 
-# Include private data (keys, passwords - use with caution)
-start-cli db dump -p > /tmp/db_dump_private.json
-
-# WRONG — piping directly will fail on large output:
-# start-cli db dump | jq '.value.ui.registries'
-
-# WRONG — path arguments will fail:
-# start-cli db dump /public/serverInfo
-# start-cli db dump /public/packageData
 ```
 
 ---
@@ -216,8 +203,7 @@ Repair disks. There is no `disk list`: attached drives, with their capacity, par
 
 ```bash
 # List all disks and their usage
-start-cli db dump > /tmp/db_dump.json
-jq '.value.disks' /tmp/db_dump.json
+start-cli db dump --include /disks --format json | jq '.value.disks'
 ```
 
 ---
@@ -488,11 +474,10 @@ Query and manage package registries.
 
 ### Discovering Configured Registries
 
-To find which registries the user has configured, query the **local** database (dump to file first — output is too large to pipe):
+To find which registries the user has configured, query the **local** database:
 
 ```bash
-start-cli db dump > /tmp/db_dump.json
-jq '.value.ui.registries' /tmp/db_dump.json
+start-cli db dump --include /ui/registries --format json | jq '.value.ui.registries'
 ```
 
 This returns an object mapping registry URLs to display names, e.g.:
@@ -1030,8 +1015,7 @@ start-cli server metrics
 start-cli server time
 
 # Disk capacity and usage
-start-cli db dump > /tmp/db_dump.json
-jq '.value.disks' /tmp/db_dump.json
+start-cli db dump --include /disks --format json | jq '.value.disks'
 ```
 
 ### Installed Services
@@ -1046,8 +1030,8 @@ start-cli package stats
 # Installed version of a specific package
 start-cli package installed-version bitcoin
 
-# Structured package data from the database (dump to file first)
-start-cli db dump > /tmp/db_dump.json && jq '.value.packageData' /tmp/db_dump.json
+# Structured package data from the database
+start-cli db dump --include /packageData --format json | jq '.value.packageData'
 ```
 
 ### Available Packages (from Registry)
@@ -1110,15 +1094,11 @@ start-cli backup target info <target-id>
 The database contains **local** server state only: installed package metadata, server info, and UI settings. It does **NOT** contain registry data — use `registry` commands to query available packages from a registry.
 
 ```bash
-# Everything (public)
-start-cli db dump
-
-# Dump to file first, then use jq to extract specific sections
-start-cli db dump > /tmp/db_dump.json
-jq '.value.serverInfo' /tmp/db_dump.json
-jq '.value.packageData' /tmp/db_dump.json
-jq '.value.packageData.bitcoin' /tmp/db_dump.json
-jq '.value.ui.registries' /tmp/db_dump.json
+# Query specific sections of the public data
+start-cli db dump --include /serverInfo --format json | jq '.value.serverInfo'
+start-cli db dump --include /packageData --format json | jq '.value.packageData'
+start-cli db dump --include /packageData/bitcoin --format json | jq '.value.packageData.bitcoin'
+start-cli db dump --include /ui/registries --format json | jq '.value.ui.registries'
 ```
 
 ---
@@ -1136,8 +1116,7 @@ start-cli server metrics
 start-cli server time
 
 # 3. Check disk space
-start-cli db dump > /tmp/db_dump.json
-jq '.value.disks' /tmp/db_dump.json
+start-cli db dump --include /disks --format json | jq '.value.disks'
 
 # 4. Check for problems
 start-cli notification list
