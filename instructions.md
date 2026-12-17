@@ -37,6 +37,16 @@ Hermes Agent runs an LLM of your choosing that can execute commands on your beha
 
 The dashboard is your main surface: chat with the agent, edit configuration, browse sessions and memory, toggle skills, view logs and cost analytics, and schedule recurring prompts (cron). Opening the interface takes you to the dashboard, or to its login page if you are signed out; sign in as `admin` with the password from **Set Dashboard Password**. Lost it? Stop Hermes and run that action again to set a new one.
 
+### Work with a shared folder
+
+1. In StartOS, open **Shared Volumes** and grant Hermes Agent access to a folder. Start with **Read**. Choose **Read/write** only if you want Hermes to change or delete files there.
+2. In chat, give Hermes the folder path. For a volume named `Receipts`, try “List the PDFs in `/mnt/shared/Receipts`.” You do not need to run **Login to StartOS**.
+3. To remove access, set the folder's access to **No Access** in StartOS. Changing a grant or a folder name restarts Hermes, which can interrupt a running task. If you rename the volume, update paths in saved tasks.
+
+Every chat and messaging channel using this agent can potentially access the files. A cloud model may receive file contents. Share only what you need. Revoking access cannot recall information already copied into a conversation.
+
+A drive going offline or reconnecting also restarts Hermes. While it is offline, **Shared Volumes** in service health names the missing folder, and other folders and chat keep working. Back up shared folders separately and grant access again when restoring a shared volume.
+
 ### Messaging channels
 
 Connect Telegram, Discord, Signal, Slack, Matrix, and others from the dashboard's configuration, following the upstream documentation. Once connected you can talk to the same agent from any of those platforms.

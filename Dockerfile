@@ -3,8 +3,8 @@
 # the official upstream image. We do NOT fork Hermes — the dashboard and gateway
 # are the upstream binaries; StartOS provides auth, config forms, and lifecycle.
 #
-# To bump: docker buildx imagetools inspect nousresearch/hermes-agent:v0.22.5
-FROM nousresearch/hermes-agent:v0.22.5@sha256:9c5561579f3ffdf333401797094ac3a743738d6c25d40f4331c7bf77b694238d
+# To bump: docker buildx imagetools inspect nousresearch/hermes-agent:v1.0.5
+FROM nousresearch/hermes-agent:v1.0.5@sha256:26b503759c276c8cfee55026e47d3153226f9c82ee6d5eec9c6be4ec4e79588a
 
 ARG START_CLI_VERSION
 
@@ -56,6 +56,15 @@ RUN groupmod -o -g 1000 hermes 2>/dev/null || true && \
 # gateway on $HOME/hooks and crash-loop it. Image-wide so every context inherits it.
 ENV HERMES_UID=1000 \
     HERMES_GID=1000
+
+# Shared folders are mounted only at runtime. Keep their parent outside
+# the private data volume and unwritable by the unprivileged Hermes user.
+RUN install -d -o root -g root -m 0555 /mnt/shared
+
+# The upstream file tools only allow writes below /opt/data. Extend their
+# allowlist to the fixed mount parent, never interpolating user-chosen names
+# into a colon-separated path list. StartOS enforces each mount's access mode.
+ENV HERMES_WRITE_SAFE_ROOT=/opt/data:/mnt/shared
 
 # Dashboard (web UI / chat) and gateway API. StartOS binds the dashboard as the
 # `ui` interface; the gateway API stays internal.

@@ -52,7 +52,7 @@ Three daemons run: the **dashboard**, the **messaging gateway**, and a **bundle 
 
 ## Volume and Data Layout
 
-One volume, holding everything the agent accumulates.
+One private volume holds the agent’s state. StartOS users can also grant access to shared workspace folders.
 
 | Volume | Mount Point | Purpose                                                             |
 | ------ | ----------- | ------------------------------------------------------------------- |
@@ -68,6 +68,12 @@ One volume, holding everything the agent accumulates.
 | `.startos/knowledge/bundle.json` | The refresher | The live knowledge bundle                           |
 
 **The skills and the baseline knowledge bundle live in the image, not on the volume**, deliberately: outside the data directory the agent cannot edit them, and they update with the package rather than persisting stale across an upgrade.
+
+### Shared workspaces
+
+Each StartOS grant mounts at `/mnt/shared/<volume name>` in `hermes-sub`, visible to both the dashboard and the gateway. No server login or extra configuration is required. The service requests no grants. `main` reads the grants with `.const()`, so adding, revoking or renaming a grant, changing its access mode, or a granted volume going offline or coming back restarts the whole service, which can interrupt work. A rename changes the path. The package stores no list of past grants.
+
+Mounts stay outside `/opt/data`. The image sets `HERMES_WRITE_SAFE_ROOT=/opt/data:/mnt/shared` so built-in file tools can write to granted workspaces. StartOS enforces read-only mounts. The parent directory belongs to root so the agent cannot create a local replacement when a folder goes away. An unavailable optional source leaves an inaccessible placeholder and a health warning. Authorization errors and invalid paths still fail startup. The startup ownership repair only targets private state: it does not follow symlinks. Revocation does not erase previously read data, session history or copies.
 
 ## File Models
 
@@ -196,22 +202,23 @@ Four, and one of them is reconciled on every init rather than merely raised.
 
 ## Health Checks
 
-Four checks, all displayed.
+Four checks always appear. Shared Volumes appears only while the service has grants.
 
 | Check                 | Displayed as        | Method                                 | Grace |
 | --------------------- | ------------------- | -------------------------------------- | ----- |
 | `dashboard`           | "Web Dashboard"     | The dashboard port is serving          | 60s   |
 | `gateway`             | "Messaging Gateway" | The gateway process is up              | 60s   |
-| `provider-configured` | "LLM Provider"      | A provider is configured and reachable | 30s   |
+| `provider-configured` | "LLM Provider"      | Hermes can resolve the configured provider | 30s   |
 | `bundle-refresh`      | "Knowledge Bundle"  | The bundle is present                  | 30s   |
+| `shared-volumes`      | "Shared Volumes"    | Reports unavailable workspace folders  | 0s    |
 
-**"LLM Provider" is the one that distinguishes "running" from "working".** The dashboard can serve perfectly while the agent cannot answer anything, because its backend is missing, misconfigured, or — for a local runtime — not running.
+**“LLM Provider” checks configuration.** A green check means Hermes can resolve the provider. Send a test message to verify credentials and connectivity.
 
 **"Knowledge Bundle" reports the StartOS-specific knowledge**, refreshed in the background from a published source with the image's baseline as a fallback. A failure there degrades the agent's StartOS answers; it does not stop it working.
 
 ## Backups and Restore
 
-The `main` volume is copied wholesale — `sdk.Backups.ofVolumes('main')`.
+The `main` volume is copied wholesale — `sdk.Backups.ofVolumes('main')`. Shared folders are independent backup items. A restored shared volume has a new ID and needs a new grant.
 
 **This backup contains credentials of two kinds**, and both matter: the provider credentials in `.env` and `auth.json` — cloud API keys and OAuth tokens — and, if server access was granted, **the `start-cli` identity that can administer this server**. Treat it accordingly, and consider revoking server access before taking a backup you intend to move off the box.
 
@@ -242,6 +249,7 @@ subcontainers:
   - hermes-sub # two oneshots and three daemons
 volumes:
   main: /opt/data
+shared_volumes: /mnt/shared/<volume name> # optional, access mode per grant
 file_models:
   - config.yaml # Hermes' own; loose, two-way bound with the dashboard
   - .env # provider credentials
@@ -273,4 +281,5 @@ health_checks:
   - gateway # displayed "Messaging Gateway"
   - provider-configured # displayed "LLM Provider"
   - bundle-refresh # displayed "Knowledge Bundle"
+  - shared-volumes # only when granted
 ```

@@ -90,6 +90,9 @@ const dict = {
   'llama.cpp is not yet reachable on the internal network. Install and start llama.cpp, then run Configure Provider again.': 88,
   'Unknown provider selection': 89,
   'llama.cpp is selected but its API key could not be read from llama-cpp:public/credentials.json. Make sure llama.cpp is installed, running, and at a version that publishes its API key (>=11960:1).': 90,
+  'Shared Volumes': 91,
+  'Unavailable folders: ${names}': 92,
+  'Shared folders are ready in /mnt/shared': 93,
 } as const
 
 /**

@@ -26,7 +26,7 @@ This package runs the **official upstream `nousresearch/hermes-agent` image** �
 
 ## Applying the bump
 
-- **`Dockerfile`** — set `FROM nousresearch/hermes-agent:v<new version>@sha256:<new list digest>` and update the `# To bump:` comment to the new tag. Confirm the new image still satisfies the hardcoded assumptions in the rest of the `Dockerfile` (`/opt/hermes/.venv` on PATH, `HERMES_HOME=/opt/data`, root user, `/opt/hermes` workdir).
+- **`Dockerfile`** — set `FROM nousresearch/hermes-agent:v<new version>@sha256:<new list digest>` and update the `# To bump:` comment to the new tag. Confirm the new image still satisfies the hardcoded assumptions in the rest of the `Dockerfile` (`/opt/hermes/.venv` on PATH, `HERMES_HOME=/opt/data`, `HERMES_WRITE_SAFE_ROOT=/opt/data`, which the `Dockerfile` replaces with `/opt/data:/mnt/shared`, root user, `/opt/hermes` workdir).
 - **`startos/utils.ts`** — set `HERMES_VERSION` to `<new version>` (without the leading `v`).
 - **`startos/versions/current.ts`** — set `version` to `'<release date>:0'`, the upstream release's publish date as `YYYY.M.D` (`v0.21.6`, released 2026-10-08, is `2026.10.8:0`); a second release on the same day takes a fourth component (`2026.10.8.1`). Upstream tags semantic versions since `v0.21.6`, which sort below the dates the package already shipped, so the package version stays the date (`gh release view v<version> -R NousResearch/hermes-agent --json publishedAt -q .publishedAt`).
 
@@ -54,4 +54,6 @@ gh release view "start-cli/v<version>" -R Start9Labs/start-technologies \
   | grep -E '^start-cli_(x86_64|aarch64)-linux$'
 ```
 
-Finally, check whether the new CLI needs a newer StartOS than the package itself does — **the two floors are independent.** `start-cli` 2.5.0 needs `start-os/v0.4.0.3` to manage a server. The package's own floor is the manifest `osVersion`: the SDK's default (`0.4.0.2` for start-sdk 3.1.0) unless `startos/manifest/index.ts` sets one, as it does now to clear the CLI's. Re-derive the relationship on every CLI and SDK bump, and drop the override once the SDK's default reaches it; a new server-side requirement is called out in the `start-cli/v*` release notes.
+The agent treats `skills/start-cli/SKILL.md` as the complete list of commands, so bring it in line with the new binary: drop or replace every command the `start-cli/v*` release notes remove, and confirm each documented command with `start-cli <command> --help`.
+
+Finally, check whether the new CLI needs a newer StartOS than the package itself does — **the two floors are independent.** The package's own floor is the SDK's default, `0.4.3` for start-sdk 5.0.1, which `sharedVolumes: true` also requires; `startos/manifest/index.ts` sets no `osVersion` override. The `start-cli` 3.0.0 release notes call out no server requirement above that floor. Re-derive the relationship on every CLI and SDK bump, and add an override only when the CLI needs more than the SDK's default; a new server-side requirement is called out in the `start-cli/v*` release notes.

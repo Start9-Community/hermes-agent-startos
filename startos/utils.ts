@@ -46,10 +46,10 @@ export const baselineBundlePath = '/opt/startos/knowledge/bundle.json'
 export const bundlePath = `${dataDir}/.startos/knowledge/bundle.json`
 
 // Upstream Hermes version this package wraps (mirror of the pinned image tag).
-export const HERMES_VERSION = '0.22.5'
+export const HERMES_VERSION = '1.0.5'
 
 // start-cli release whose binary the image installs (see UPDATING.md).
-export const START_CLI_VERSION = '2.5.0'
+export const START_CLI_VERSION = '3.0.0'
 
 // support-server's published knowledge bundle (full doc text + known issues +
 // registry package info). Periodically re-fetched in the background.
@@ -57,7 +57,7 @@ export const BUNDLE_URL = 'https://start9.me/_api/knowledge/bundle'
 
 export function mainMounts() {
   return sdk.Mounts.of().mountVolume({
-    volumeId: 'main',
+    volume: sdk.volumes.main,
     subpath: null,
     mountpoint: dataDir,
     readonly: false,

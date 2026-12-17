@@ -21,10 +21,12 @@ All commands use **positional arguments** for primary identifiers (package IDs, 
 - **`start-cli server check-update`** — DOES NOT EXIST. Use `start-cli server update <REGISTRY_URL>`.
 - **`start-cli package list-updates`** — DOES NOT EXIST. Use `start-cli server update <REGISTRY_URL>` for OS updates, or `start-cli -r <URL> registry package get <ID>` to check a specific package's latest version.
 - **`start-cli package health <ID>`** — DOES NOT EXIST. Use `start-cli package list` to see package statuses.
-- **`start-cli db dump /public/...`** — WRONG. `db dump` takes no path arguments. Dump to a file first, then filter: `start-cli db dump > /tmp/db_dump.json && jq '...' /tmp/db_dump.json`.
-- **`start-cli db dump | jq '...'`** — WRONG. Output is too large (~1-2MB) to pipe directly. Always dump to a file first, then run `jq` on the file.
+- **`start-cli db dump /public/...`** — The optional path identifies a database file. Use `--include` to select a JSON pointer instead.
 - **`start-cli net tor *`** — DOES NOT EXIST. Tor was removed from StartOS and is now a separate package (`tor-startos`).
 - **`start-cli init status`** — DOES NOT EXIST on CLI. (`start-cli setup status` and `start-cli setup disk list`, however, **do** exist — they report the setup wizard's state during initial bring-up.)
+- **`start-cli auth session list`** / **`start-cli auth session kill`** — DOES NOT EXIST. Use `start-cli auth key list` / `start-cli auth key remove <KEY>...` for device keys and `start-cli auth token list` / `start-cli auth token remove <ID>...` for bearer tokens.
+- **`start-cli disk list`** — DOES NOT EXIST. Attached drives are in the database: `start-cli db dump --include /disks --format json | jq '.value.disks'`.
+- **`start-cli server experimental governor`** — DOES NOT EXIST. Use `start-cli server governor [GOVERNOR]`.
 
 If a command fails, **do not retry with a guessed variation**. Instead, consult this documentation or run `start-cli <subcommand> --help`.
 
@@ -52,16 +54,18 @@ All commands accept these global options:
 
 ## auth - Authentication Commands
 
-Manage authentication sessions.
+Manage authentication sessions, device keys and bearer tokens.
 
-| Command                                    | Description                                    |
-| ------------------------------------------ | ---------------------------------------------- |
-| `start-cli auth login`                     | Log in a new auth session                      |
-| `start-cli auth logout`                    | Log out of current auth session                |
-| `start-cli auth reset-password`            | Reset password                                 |
-| `start-cli auth get-pubkey`                | Get public key derived from server private key |
-| `start-cli auth session list`              | List active auth sessions                      |
-| `start-cli auth session kill <SESSION_ID>` | Kill a specific auth session                   |
+| Command                               | Description                                    |
+| ------------------------------------- | ---------------------------------------------- |
+| `start-cli auth login`                | Log in a new auth session                      |
+| `start-cli auth logout`               | Log out of current auth session                |
+| `start-cli auth reset-password`       | Reset password                                 |
+| `start-cli auth get-pubkey`           | Get public key derived from server private key |
+| `start-cli auth key list`             | List authorized device keys                    |
+| `start-cli auth key remove <KEY>...`  | Remove device keys, ending their sessions      |
+| `start-cli auth token list`           | List bearer tokens for API clients             |
+| `start-cli auth token remove <ID>...` | Revoke bearer tokens                           |
 
 ### Examples
 
@@ -69,11 +73,11 @@ Manage authentication sessions.
 # Log in to a remote StartOS server
 start-cli -H https://myserver.local auth login
 
-# List active sessions
-start-cli auth session list
+# List device keys that can sign in
+start-cli auth key list
 
-# Kill a session
-start-cli auth session kill <session-id>
+# Remove a device key, ending its sessions
+start-cli auth key remove <key>
 ```
 
 ---
@@ -132,9 +136,7 @@ Interact with the StartOS **local** database. The database contains the state of
 | ----------------------- | ------------------------------------------ |
 | `-p, --include-private` | Include private/sensitive data in the dump |
 
-**WARNING: `db dump` does NOT accept path arguments.** Do not pass paths like `/public/serverInfo` or `/public/packageData` — any positional argument is interpreted as a filesystem path to a database file, NOT a query filter, and will fail with "No such file or directory".
-
-**WARNING: `db dump` produces very large output (~1-2MB).** Do NOT pipe it directly through `jq` — the large intermediate output will cause tool execution failures. Always dump to a file first, then filter with `jq` as a separate command.
+Use `--include /disks` or another JSON pointer to request only what you need. Filter the result in the same command. Avoid writing server data to temporary files. Keep private fields out of reports and chat.
 
 ### Important Structure of the Dump
 
@@ -146,26 +148,17 @@ The JSON output from `db dump` has the structure `{ "id": <number>, "value": { .
 | `.value.packageData`   | All installed package metadata, configs, and state      |
 | `.value.ui`            | UI settings: server display name, configured registries |
 | `.value.ui.registries` | Object mapping registry URLs to display names           |
+| `.value.disks`         | Attached drives: capacity, partitions, labels, usage    |
 
 ### Examples
 
 ```bash
-# CORRECT — dump to file first, then filter with jq:
-start-cli db dump > /tmp/db_dump.json
-jq '.value.serverInfo' /tmp/db_dump.json
-jq '.value.packageData' /tmp/db_dump.json
-jq '.value.packageData.bitcoin' /tmp/db_dump.json
-jq '.value.ui.registries' /tmp/db_dump.json
+# Select only the public fields needed:
+start-cli db dump --include /serverInfo --format json | jq '.value.serverInfo'
+start-cli db dump --include /packageData --format json | jq '.value.packageData'
+start-cli db dump --include /packageData/bitcoin --format json | jq '.value.packageData.bitcoin'
+start-cli db dump --include /ui/registries --format json | jq '.value.ui.registries'
 
-# Include private data (keys, passwords - use with caution)
-start-cli db dump -p > /tmp/db_dump_private.json
-
-# WRONG — piping directly will fail on large output:
-# start-cli db dump | jq '.value.ui.registries'
-
-# WRONG — path arguments will fail:
-# start-cli db dump /public/serverInfo
-# start-cli db dump /public/packageData
 ```
 
 ---
@@ -200,18 +193,17 @@ Enable or disable kiosk mode for the local display.
 
 ## disk - Disk Management
 
-List disk information and repair.
+Repair disks. There is no `disk list`: attached drives, with their capacity, partitions, labels and usage, are under `.value.disks` in `db dump`.
 
-| Command                 | Description                                                       |
-| ----------------------- | ----------------------------------------------------------------- |
-| `start-cli disk list`   | List disks with capacity, used space, labels, and StartOS version |
-| `start-cli disk repair` | Repair disk in the event of corruption                            |
+| Command                 | Description                            |
+| ----------------------- | -------------------------------------- |
+| `start-cli disk repair` | Repair disk in the event of corruption |
 
 ### Examples
 
 ```bash
 # List all disks and their usage
-start-cli disk list
+start-cli db dump --include /disks --format json | jq '.value.disks'
 ```
 
 ---
@@ -482,11 +474,10 @@ Query and manage package registries.
 
 ### Discovering Configured Registries
 
-To find which registries the user has configured, query the **local** database (dump to file first — output is too large to pipe):
+To find which registries the user has configured, query the **local** database:
 
 ```bash
-start-cli db dump > /tmp/db_dump.json
-jq '.value.ui.registries' /tmp/db_dump.json
+start-cli db dump --include /ui/registries --format json | jq '.value.ui.registries'
 ```
 
 This returns an object mapping registry URLs to display names, e.g.:
@@ -724,6 +715,7 @@ Note: There is no `start-cli server check-update` command. To check for updates,
 | `start-cli server rebuild`                        | Teardown and rebuild all service containers            |
 | `start-cli server update <REGISTRY_URL>`          | Check for and apply StartOS updates                    |
 | `start-cli server update-firmware`                | Update mainboard firmware                              |
+| `start-cli server governor [GOVERNOR]`            | Show CPU governors, or set one                         |
 | `start-cli server set-echoip-urls [URLS]...`      | Set the Echo IP service URLs for external IP detection |
 | `start-cli server set-hostname [NAME] [HOSTNAME]` | Set the server hostname                                |
 
@@ -770,10 +762,9 @@ The system-UI host mirrors the `package host` tree (same `address` / `binding` s
 
 ### Experimental Features
 
-| Command                                             | Description                                                     |
-| --------------------------------------------------- | --------------------------------------------------------------- |
-| `start-cli server experimental governor [GOVERNOR]` | Show or set CPU governor                                        |
-| `start-cli server experimental zram [--enable]`     | Enable ZRAM compression (bare `--enable` flag; omit to disable) |
+| Command                                         | Description                                                     |
+| ----------------------------------------------- | --------------------------------------------------------------- |
+| `start-cli server experimental zram [--enable]` | Enable ZRAM compression (bare `--enable` flag; omit to disable) |
 
 ### Examples
 
@@ -863,9 +854,6 @@ Manage StartTunnel for remote access via VPN-like tunnels. Tunnel commands requi
 | -------------------------------------- | -------------------------- |
 | `start-cli tunnel auth login`          | Log in to the tunnel       |
 | `start-cli tunnel auth logout`         | Log out of the tunnel      |
-| `start-cli tunnel auth get-pubkey`     | Get the tunnel public key  |
-| `start-cli tunnel auth session list`   | List tunnel auth sessions  |
-| `start-cli tunnel auth session kill`   | Kill a tunnel auth session |
 | `start-cli tunnel auth set-password`   | Set tunnel password        |
 | `start-cli tunnel auth reset-password` | Reset tunnel password      |
 | `start-cli tunnel auth key add`        | Add an auth key            |
@@ -1027,7 +1015,7 @@ start-cli server metrics
 start-cli server time
 
 # Disk capacity and usage
-start-cli disk list
+start-cli db dump --include /disks --format json | jq '.value.disks'
 ```
 
 ### Installed Services
@@ -1042,8 +1030,8 @@ start-cli package stats
 # Installed version of a specific package
 start-cli package installed-version bitcoin
 
-# Structured package data from the database (dump to file first)
-start-cli db dump > /tmp/db_dump.json && jq '.value.packageData' /tmp/db_dump.json
+# Structured package data from the database
+start-cli db dump --include /packageData --format json | jq '.value.packageData'
 ```
 
 ### Available Packages (from Registry)
@@ -1106,15 +1094,11 @@ start-cli backup target info <target-id>
 The database contains **local** server state only: installed package metadata, server info, and UI settings. It does **NOT** contain registry data — use `registry` commands to query available packages from a registry.
 
 ```bash
-# Everything (public)
-start-cli db dump
-
-# Dump to file first, then use jq to extract specific sections
-start-cli db dump > /tmp/db_dump.json
-jq '.value.serverInfo' /tmp/db_dump.json
-jq '.value.packageData' /tmp/db_dump.json
-jq '.value.packageData.bitcoin' /tmp/db_dump.json
-jq '.value.ui.registries' /tmp/db_dump.json
+# Query specific sections of the public data
+start-cli db dump --include /serverInfo --format json | jq '.value.serverInfo'
+start-cli db dump --include /packageData --format json | jq '.value.packageData'
+start-cli db dump --include /packageData/bitcoin --format json | jq '.value.packageData.bitcoin'
+start-cli db dump --include /ui/registries --format json | jq '.value.ui.registries'
 ```
 
 ---
@@ -1132,7 +1116,7 @@ start-cli server metrics
 start-cli server time
 
 # 3. Check disk space
-start-cli disk list
+start-cli db dump --include /disks --format json | jq '.value.disks'
 
 # 4. Check for problems
 start-cli notification list

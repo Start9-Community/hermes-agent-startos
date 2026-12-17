@@ -71,6 +71,19 @@ export const main = sdk.setupMain(async ({ effects }) => {
     'hermes-sub',
   )
 
+  // StartOS re-runs main when a grant changes. Each workspace is optional:
+  // an offline drive must not block the dashboard or other folders.
+  const grants = await sdk.getSharedVolumes(effects).const()
+  const unavailable: string[] = []
+  for (const grant of grants) {
+    const result = await sub.tryMountSharedVolume({
+      id: grant.id,
+      mountpoint: `/mnt/shared/${grant.name}`,
+      readonly: grant.readonly,
+    })
+    if (result.kind === 'unavailable') unavailable.push(grant.name)
+  }
+
   const env = {
     HOME: dataDir,
     NODE_EXTRA_CA_CERTS: '/etc/ssl/certs/ca-certificates.crt',
@@ -128,13 +141,14 @@ export const main = sdk.setupMain(async ({ effects }) => {
         // agent's repos and caches to repair nothing while both daemons wait
         // on it, and aborts into a retry if a file vanishes mid-traversal.
         exec: {
+          // `-h`: root must not follow agent-planted symlinks out of the volume.
           command: [
             'sh',
             '-c',
             `chown 1000:1000 '${dataDir}'; ` +
               `for f in '${dataDir}'/* '${dataDir}'/.[!.]*; do ` +
-              `[ -f "$f" ] && chown 1000:1000 "$f"; done; ` +
-              `chown -R 1000:1000 '${dataDir}/.startos'`,
+              `[ ! -L "$f" ] && [ -f "$f" ] && chown -h 1000:1000 "$f"; done; ` +
+              `chown -hR -P 1000:1000 '${dataDir}/.startos'`,
           ],
         },
         requires: [],
@@ -191,6 +205,32 @@ export const main = sdk.setupMain(async ({ effects }) => {
         },
         requires: ['install-root-ca', 'chown'],
       })
+      .addHealthCheck('shared-volumes', () =>
+        grants.length
+          ? {
+              ready: {
+                display: i18n('Shared Volumes'),
+                trigger: sdk.trigger.onceTrigger,
+                gracePeriod: 0,
+                fn: () =>
+                  unavailable.length
+                    ? {
+                        result: 'failure' as const,
+                        message: i18n('Unavailable folders: ${names}', {
+                          names: unavailable.join(', '),
+                        }),
+                      }
+                    : {
+                        result: 'success' as const,
+                        message: i18n(
+                          'Shared folders are ready in /mnt/shared',
+                        ),
+                      },
+              },
+              requires: [],
+            }
+          : null,
+      )
       // Surfaces onboarding state: green once an LLM provider resolves, otherwise
       // points the user at the Configure Provider action.
       .addHealthCheck('provider-configured', {

@@ -91,6 +91,9 @@ export default {
     88: 'llama.cpp aún no es accesible en la red interna. Instale e inicie llama.cpp y vuelva a ejecutar "Configurar proveedor".',
     89: 'Selección de proveedor desconocida',
     90: 'llama.cpp está seleccionado, pero su clave de API no se pudo leer desde llama-cpp:public/credentials.json. Asegúrese de que llama.cpp esté instalado, en ejecución y en una versión que publique su clave de API (>=11960:1).',
+    91: 'Volúmenes compartidos',
+    92: 'Carpetas no disponibles: ${names}',
+    93: 'Las carpetas compartidas están disponibles en /mnt/shared',
   },
   de_DE: {
     0: 'API-Schlüssel',
@@ -182,6 +185,9 @@ export default {
     88: 'llama.cpp ist im internen Netzwerk noch nicht erreichbar. Installieren und starten Sie llama.cpp und führen Sie dann „Anbieter konfigurieren“ erneut aus.',
     89: 'Unbekannte Anbieterauswahl',
     90: 'llama.cpp ist ausgewählt, aber sein API-Schlüssel konnte nicht aus llama-cpp:public/credentials.json gelesen werden. Stellen Sie sicher, dass llama.cpp installiert ist, läuft und in einer Version vorliegt, die seinen API-Schlüssel veröffentlicht (>=11960:1).',
+    91: 'Freigegebene Volumes',
+    92: 'Nicht verfügbare Ordner: ${names}',
+    93: 'Freigegebene Ordner sind unter /mnt/shared verfügbar',
   },
   pl_PL: {
     0: 'Klucz API',
@@ -273,6 +279,9 @@ export default {
     88: 'llama.cpp nie jest jeszcze osiągalny w sieci wewnętrznej. Zainstaluj i uruchom llama.cpp, a następnie ponownie uruchom „Konfiguruj dostawcę”.',
     89: 'Nieznany wybór dostawcy',
     90: 'Wybrano llama.cpp, ale nie udało się odczytać jego klucza API z llama-cpp:public/credentials.json. Upewnij się, że llama.cpp jest zainstalowany, uruchomiony i w wersji publikującej swój klucz API (>=11960:1).',
+    91: 'Woluminy współdzielone',
+    92: 'Niedostępne foldery: ${names}',
+    93: 'Udostępnione foldery są dostępne w /mnt/shared',
   },
   fr_FR: {
     0: "Clé d'API",
@@ -364,5 +373,8 @@ export default {
     88: "llama.cpp n'est pas encore joignable sur le réseau interne. Installez et démarrez llama.cpp, puis exécutez de nouveau « Configurer le fournisseur ».",
     89: 'Sélection de fournisseur inconnue',
     90: 'llama.cpp est sélectionné, mais sa clé d’API n’a pas pu être lue depuis llama-cpp:public/credentials.json. Vérifiez que llama.cpp est installé, en cours d’exécution et dans une version qui publie sa clé d’API (>=11960:1).',
+    91: 'Volumes partagés',
+    92: 'Dossiers indisponibles : ${names}',
+    93: 'Les dossiers partagés sont disponibles dans /mnt/shared',
   },
 } satisfies Record<string, LangDict>
