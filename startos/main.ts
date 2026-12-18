@@ -1,7 +1,7 @@
 import { installRootCA } from './actions/loginToOs'
 import { configYaml } from './fileModels/configYaml'
 import { i18n } from './i18n'
-import { uiHostId, uiInterfaceId } from './interfaces'
+import { uiHostId } from './interfaces'
 import { sdk } from './sdk'
 import {
   BUNDLE_URL,
@@ -47,22 +47,15 @@ export const main = sdk.setupMain(async ({ effects }) => {
   // hash is always in place before the dashboard process next reads it.
   await configYaml.read((c) => c.skills?.external_dirs).const(effects)
 
-  // The dashboard's own LXC-bridge (lxcbr0) URL for the `ui` interface. The map
-  // fn returns just the resolved URL, so `.const()` re-runs `main` only if it changes.
-  const uiUrl = await sdk.host
-    .getOwn(effects, uiHostId, (host) => {
-      const iface = Object.values(host?.bindings ?? {})
-        .flatMap((b) => Object.values(b.interfaces))
-        .find((i) => i.id === uiInterfaceId)
-      return iface
-        ? iface.addressInfo
-            .filter({ kind: 'bridge', predicate: (h) => !h.ssl })
-            .format('urlstring')[0]
-        : undefined
+  const uiAddr = await sdk.host
+    .getBridgeAddress(effects, {
+      hostId: uiHostId,
+      internalPort: dashboardPort,
+      ssl: false,
     })
     .const()
 
-  const statusUrl = uiUrl && `${uiUrl}/api/status`
+  const statusUrl = uiAddr && `http://${uiAddr}/api/status`
 
   const sub = sdk.SubContainer.of(
     effects,

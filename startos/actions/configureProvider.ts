@@ -13,34 +13,27 @@ const { InputSpec, Value, Variants } = sdk
 // xAI's API is OpenAI-compatible; routed as `custom` with this base URL.
 const GROK_BASE_URL = 'https://api.x.ai/v1'
 
-// Local-inference dependencies (ollama/vllm) each export an
-// OpenAI-compatible `api` interface on a MultiHost named `api-multi`. Resolve
-// its plain-HTTP LXC-bridge base URL (e.g. `http://10.0.3.5:11434`) at apply
-// time — the retired `<pkg>.startos` DNS no longer resolves between containers.
-// String-literal ids because these are optional runtime deps, not npm
-// `-startos` packages whose id constants we could import.
-const DEP_API_HOST_ID = 'api-multi'
-const DEP_API_INTERFACE_ID = 'api'
-// llama.cpp gates `api-multi` with Basic auth for browsers; services reach its
-// Bearer-gated `api-key` host on the same internal port.
-const LLAMA_CPP_API_HOST_ID = 'api-key'
-const LLAMA_CPP_API_PORT = 8080
+// Optional runtime deps with no `-startos` npm package, so ids and ports are literals.
+// llama.cpp's `api-key` host takes its published Bearer key; `api-multi` is Basic-gated.
+const LOCAL_BACKENDS = {
+  ollama: { hostId: 'api-multi', internalPort: 11434 },
+  vllm: { hostId: 'api-multi', internalPort: 8000 },
+  'llama-cpp': { hostId: 'api-key', internalPort: 8080 },
+}
 
-const depApiBaseUrl = (effects: T.Effects, packageId: string) =>
-  sdk.host
-    .get(effects, { hostId: DEP_API_HOST_ID, packageId }, (host) => {
-      const iface =
-        host &&
-        Object.values(host.bindings)
-          .flatMap((b) => Object.values(b.interfaces))
-          .find((i) => i.id === DEP_API_INTERFACE_ID)
-      return iface
-        ? iface.addressInfo
-            .filter({ kind: 'bridge', predicate: (h) => !h.ssl })
-            .format('urlstring')[0]
-        : undefined
+const localApiBaseUrl = async (
+  effects: T.Effects,
+  packageId: keyof typeof LOCAL_BACKENDS,
+) => {
+  const addr = await sdk.host
+    .getBridgeAddress(effects, {
+      packageId,
+      ...LOCAL_BACKENDS[packageId],
+      ssl: false,
     })
     .once()
+  return addr && `http://${addr}/v1`
+}
 
 // Curated model catalogs per named cloud provider (exact API model ids → label).
 // Configure Provider sets the *default* model; it can be changed anytime from
@@ -319,7 +312,7 @@ export const configureProvider = sdk.Action.withInput(
       | undefined
 
     if (p.selection === 'ollama') {
-      const baseUrl = await depApiBaseUrl(effects, 'ollama')
+      const baseUrl = await localApiBaseUrl(effects, 'ollama')
       if (!baseUrl) {
         throw new Error(
           i18n(
@@ -329,12 +322,12 @@ export const configureProvider = sdk.Action.withInput(
       }
       model = {
         provider: 'ollama',
-        base_url: `${baseUrl}/v1`,
+        base_url: baseUrl,
         api_key: undefined,
         default: p.value.model,
       }
     } else if (p.selection === 'vllm') {
-      const baseUrl = await depApiBaseUrl(effects, 'vllm')
+      const baseUrl = await localApiBaseUrl(effects, 'vllm')
       if (!baseUrl) {
         throw new Error(
           i18n(
@@ -352,20 +345,13 @@ export const configureProvider = sdk.Action.withInput(
       }
       model = {
         provider: 'vllm',
-        base_url: `${baseUrl}/v1`,
+        base_url: baseUrl,
         api_key: key,
         default: p.value.model,
       }
     } else if (p.selection === 'llama-cpp') {
-      const addr = await sdk.host
-        .getBridgeAddress(effects, {
-          packageId: 'llama-cpp',
-          hostId: LLAMA_CPP_API_HOST_ID,
-          internalPort: LLAMA_CPP_API_PORT,
-          ssl: false,
-        })
-        .once()
-      if (!addr) {
+      const baseUrl = await localApiBaseUrl(effects, 'llama-cpp')
+      if (!baseUrl) {
         throw new Error(
           i18n(
             'llama.cpp is not yet reachable on the internal network. Install and start llama.cpp, then run Configure Provider again.',
@@ -380,14 +366,12 @@ export const configureProvider = sdk.Action.withInput(
           ),
         )
       }
-      const baseUrl = `http://${addr}/v1`
+      llamaCppProvider = { base_url: baseUrl, api_key: key }
       model = {
         provider: 'llamacpp',
-        base_url: baseUrl,
-        api_key: key,
+        ...llamaCppProvider,
         default: p.value.model,
       }
-      llamaCppProvider = { base_url: baseUrl, api_key: key }
     } else if (p.selection === 'openai-compatible') {
       model = {
         provider: 'custom',
