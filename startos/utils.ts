@@ -45,9 +45,6 @@ export const baselineBundlePath = '/opt/startos/knowledge/bundle.json'
 // Where the (refreshable) live bundle is kept on the data volume.
 export const bundlePath = `${dataDir}/.startos/knowledge/bundle.json`
 
-// Upstream Hermes version this package wraps (mirror of the pinned image tag).
-export const HERMES_VERSION = '1.0.7'
-
 // start-cli release whose binary the image installs (see UPDATING.md).
 export const START_CLI_VERSION = '3.0.0'
 

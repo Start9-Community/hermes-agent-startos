@@ -7,7 +7,7 @@ export const current = VersionInfo.of({
 
 **Security**
 
-- Fixes a critical flaw in the bundled Node.js (CVE-2026-143945) through which anyone able to send data to Hermes could crash it, and in some setups run code in it. Also includes the fixes from the December 9, 2026 Node.js security release.
+- Fixes a critical vulnerability in the bundled Node.js (CVE-2026-143945) that could cause a crash or allow code execution when Node.js parses untrusted JSON. Also includes the fixes from the December 9, 2026 Node.js security release.
 
 **Fixes**
 
@@ -19,7 +19,7 @@ Full upstream release notes: [1.0.7](https://github.com/NousResearch/hermes-agen
 
 **Seguridad**
 
-- Corrige una vulnerabilidad crítica en el Node.js incluido (CVE-2026-143945) por la que cualquiera que pudiera enviar datos a Hermes podía bloquearlo y, en algunas configuraciones, ejecutar código en él. Incluye también las correcciones de la versión de seguridad de Node.js del 9 de diciembre de 2026.
+- Corrige una vulnerabilidad crítica en el Node.js incluido (CVE-2026-143945) que podía provocar un fallo o permitir la ejecución de código al analizar datos JSON no confiables. Incluye también las correcciones de la versión de seguridad de Node.js del 9 de diciembre de 2026.
 
 **Correcciones**
 
@@ -31,7 +31,7 @@ Notas completas de upstream: [1.0.7](https://github.com/NousResearch/hermes-agen
 
 **Sicherheit**
 
-- Behebt eine kritische Schwachstelle im mitgelieferten Node.js (CVE-2026-143945), über die jeder, der Daten an Hermes senden konnte, es zum Absturz bringen und in manchen Konfigurationen Code darin ausführen konnte. Enthält außerdem die Korrekturen des Node.js-Sicherheitsreleases vom 9. Dezember 2026.
+- Behebt eine kritische Schwachstelle im mitgelieferten Node.js (CVE-2026-143945), die beim Verarbeiten nicht vertrauenswürdiger JSON-Daten zu einem Absturz führen oder die Ausführung von Code ermöglichen konnte. Enthält außerdem die Korrekturen des Node.js-Sicherheitsreleases vom 9. Dezember 2026.
 
 **Fehlerbehebungen**
 
@@ -43,7 +43,7 @@ Vollständige Upstream-Versionshinweise: [1.0.7](https://github.com/NousResearch
 
 **Bezpieczeństwo**
 
-- Naprawia krytyczną lukę w dołączonym Node.js (CVE-2026-143945), przez którą każdy, kto mógł wysyłać dane do Hermesa, mógł doprowadzić do jego awarii, a w niektórych konfiguracjach uruchomić w nim kod. Zawiera też poprawki z wydania bezpieczeństwa Node.js z 9 grudnia 2026 r.
+- Naprawia krytyczną lukę w dołączonym Node.js (CVE-2026-143945), która podczas przetwarzania niezaufanych danych JSON mogła spowodować awarię lub umożliwić wykonanie kodu. Zawiera też poprawki z wydania bezpieczeństwa Node.js z 9 grudnia 2026 r.
 
 **Poprawki**
 
@@ -55,7 +55,7 @@ Pełne informacje o wydaniach upstream: [1.0.7](https://github.com/NousResearch/
 
 **Sécurité**
 
-- Corrige une faille critique du Node.js intégré (CVE-2026-143945) par laquelle toute personne pouvant envoyer des données à Hermes pouvait le faire planter et, dans certaines configurations, y exécuter du code. Inclut aussi les correctifs de la version de sécurité de Node.js du 9 décembre 2026.
+- Corrige une faille critique du Node.js intégré (CVE-2026-143945) qui pouvait provoquer un plantage ou permettre l’exécution de code lors de l’analyse de données JSON non fiables. Inclut aussi les correctifs de la version de sécurité de Node.js du 9 décembre 2026.
 
 **Corrections**
 
