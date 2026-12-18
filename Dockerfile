@@ -2,8 +2,7 @@
 # Layers the StartOS root CA, start-cli, and managed skills/knowledge on top of
 # the official upstream image. We do NOT fork Hermes — the dashboard and gateway
 # are the upstream binaries; StartOS provides auth, config forms, and lifecycle.
-#
-# To bump: docker buildx imagetools inspect nousresearch/hermes-agent:v1.0.7
+
 FROM nousresearch/hermes-agent:v1.0.7@sha256:23c880e74ba785f7a6a39455a712bf2a1d4c798d63aa29034919a1464383c68f
 
 ARG START_CLI_VERSION
