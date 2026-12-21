@@ -22,12 +22,11 @@ This package runs the **official upstream `nousresearch/hermes-agent` image** �
   docker buildx imagetools inspect nousresearch/hermes-agent:<tag>
   ```
 
-  The current pin lives in `Dockerfile` (`FROM nousresearch/hermes-agent:v<version>@sha256:<digest>`) and is mirrored as `HERMES_VERSION` in `startos/utils.ts`.
+  The current pin lives in `Dockerfile` (`FROM nousresearch/hermes-agent:v<version>@sha256:<digest>`).
 
 ## Applying the bump
 
-- **`Dockerfile`** — set `FROM nousresearch/hermes-agent:v<new version>@sha256:<new list digest>` and update the `# To bump:` comment to the new tag. Confirm the new image still satisfies the hardcoded assumptions in the rest of the `Dockerfile` (`/opt/hermes/.venv` on PATH, `HERMES_HOME=/opt/data`, `HERMES_WRITE_SAFE_ROOT=/opt/data`, which the `Dockerfile` replaces with `/opt/data:/mnt/shared`, root user, `/opt/hermes` workdir).
-- **`startos/utils.ts`** — set `HERMES_VERSION` to `<new version>` (without the leading `v`).
+- **`Dockerfile`** — set `FROM nousresearch/hermes-agent:v<new version>@sha256:<new list digest>`. Confirm the new image still satisfies the hardcoded assumptions in the rest of the `Dockerfile` (`/opt/hermes/.venv` on PATH, `HERMES_HOME=/opt/data`, `HERMES_WRITE_SAFE_ROOT=/opt/data`, which the `Dockerfile` replaces with `/opt/data:/mnt/shared`, root user, `/opt/hermes` workdir).
 - **`startos/versions/current.ts`** — set `version` to `'<release date>:0'`, the upstream release's publish date as `YYYY.M.D` (`v0.21.6`, released 2026-10-08, is `2026.10.8:0`); a second release on the same day takes a fourth component (`2026.10.8.1`). Upstream tags semantic versions since `v0.21.6`, which sort below the dates the package already shipped, so the package version stays the date (`gh release view v<version> -R NousResearch/hermes-agent --json publishedAt -q .publishedAt`).
 
 ## The baked `start-cli` (`START_CLI_VERSION`)
